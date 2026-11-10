@@ -5,8 +5,8 @@ let
   tailscale = config.services.tailscale.interfaceName; # tailscale0
 in
 {
-  # Toegang van buitenaf (werk, onderweg) via Tailscale: SSH en llama-swap zijn
-  # alleen over de tailnet bereikbaar, niet vanaf internet of het thuisnetwerk.
+  # Toegang van buitenaf (werk, onderweg) via Tailscale. SSH en llama-swap zijn
+  # bereikbaar over de tailnet en op het thuisnetwerk, niet vanaf internet.
   # Eenmalig na de switch: `sudo tailscale up` en in de Tailscale-admin
   # "Disable key expiry" voor deze machine, anders valt hij na 180 dagen weg.
   services.tailscale = {
@@ -16,7 +16,7 @@ in
 
   services.openssh = {
     enable = true;
-    openFirewall = false; # poort 22 alleen op de Tailscale-interface (hieronder)
+    openFirewall = false; # poort 22 alleen op Tailscale en thuiswifi (hieronder)
     settings = {
       PasswordAuthentication = false;
       # Staat in NixOS standaard aan en laat via PAM alsnog wachtwoorden toe
@@ -36,4 +36,7 @@ in
     22
     llm.port # llama-swap; vraagt nog steeds de API-sleutel
   ];
+
+  # Thuisnetwerk (ook nixos-steal.local); 8012 staat daar al open via ai.nix
+  networking.firewall.interfaces.wlp7s0.allowedTCPPorts = [ 22 ];
 }
