@@ -87,6 +87,25 @@ in
   # Geen modellenlijst van models.dev ophalen
   home.sessionVariables.OPENCODE_DISABLE_MODELS_FETCH = "1";
 
+  # Artoo tegen llama-swap. De sleutel staat hier niet: de store is voor
+  # iedereen leesbaar en de sleutel bestaat pas na de eerste start van
+  # llama-swap-api-key. Die komt uit ARTOO_PROVIDER_AUTH_KEY hieronder.
+  # Let op: .artoo/settings.json in de repo zelf gaat hier nog boven.
+  xdg.configFile."artoo/settings.json".text = builtins.toJSON {
+    Provider = {
+      BaseUrl = "${llm.baseUrl}/v1";
+      Model = llm.defaultModel; # moet een modelnaam uit llama-swap zijn
+    };
+  };
+
+  # Leest de sleutel pas bij het starten van de shell, dus een nieuwe sleutel
+  # werkt zonder rebuild (wel een nieuwe shell openen)
+  programs.bash.initExtra = ''
+    if [ -r ${llm.apiKeyFile} ]; then
+      export ARTOO_PROVIDER_AUTH_KEY="$(< ${llm.apiKeyFile})"
+    fi
+  '';
+
   home.packages = [
     pkgs-unstable.claude-code
     claude-local
