@@ -1,4 +1,4 @@
-{ pkgs, zen-browser, ... }:
+{ ... }:
 
 {
   programs.firefox = {
@@ -17,9 +17,4 @@
       };
     };
   };
-
-  home.packages = [
-    zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
-    pkgs.vivaldi
-  ];
 }

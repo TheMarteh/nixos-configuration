@@ -48,7 +48,7 @@ in
     };
   };
 
-  # Qt Theme (voor Dolphin, Rider, KDE apps)
+  # Qt Theme (voor Dolphin, KDE apps)
   qt = {
     enable = true;
     platformTheme.name = "adwaita";

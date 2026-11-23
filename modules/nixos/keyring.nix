@@ -1,7 +1,7 @@
 { ... }:
 
 {
-  # Secret service voor VS Code, Rider, GitHub CLI, Chromium/Electron apps, ...
+  # Secret service voor VS Code, GitHub CLI, Chromium/Electron apps, ...
   services.gnome.gnome-keyring.enable = true;
   # Ontgrendel de keyring met het wachtwoord van de login in tuigreet
   security.pam.services.greetd.enableGnomeKeyring = true;

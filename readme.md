@@ -73,7 +73,7 @@ direnv allow
 Pas daarna `flake.nix` in het project aan (extra pakketten, versies). Commit
 `flake.nix`, `flake.lock` en `.envrc` mee in het project.
 
-Globaal blijven alleen SDK's en IDE's (dotnet-sdk, flutter, Rider, VS Code,
+Globaal blijven alleen SDK's en IDE's (dotnet-sdk, flutter, VS Code,
 Android Studio). Start een editor vanuit de projectmap als hij de tools uit de
 devShell nodig heeft (bijv. `roslyn-ls` voor nvim).
 
