@@ -4,6 +4,10 @@
 #
 # Modellen staan buiten /home (de service draait met ProtectHome) en worden
 # niet door Nix gedownload: draai `llm-download` na een rebuild.
+#
+# `file` is "<eigen map>/<pad in de repo>". Zonder `include` haalt
+# llm-download precies dat ene bestand op; met `include` (globs, relatief aan
+# de repo) alles wat erop past, voor modellen die in delen geknipt zijn.
 rec {
   port = 8012;
   baseUrl = "http://127.0.0.1:${toString port}";
@@ -32,7 +36,45 @@ rec {
     "0"
   ];
 
+  # Qwen4-aanbeveling voor thinking-modus (hogere temperatuur dan Qwen3.x)
+  qwen4Sampling = [
+    "--temp"
+    "1.0"
+    "--top-p"
+    "0.95"
+    "--top-k"
+    "20"
+    "--min-p"
+    "0"
+    "--presence-penalty"
+    "0"
+  ];
+
   models = {
+    # MoE zoals qwen3.6 hieronder, plus een n-gramtabel van 20B parameters
+    # (11,5 GB, het tweede deel) die per token maar een paar rijen leest.
+    # llama.cpp leest die rijen op aanvraag van de schijf (--lazy-mode auto,
+    # voor tensors > 4 GiB), maar alleen met mmap. Daarom hier géén
+    # `--load-mode none`: anders gaat ook de tabel in het RAM en past het
+    # niet meer. Vereist llama.cpp >= 1.1.1 (Qwen4-ondersteuning).
+    "qwen4-35b-a3b" = {
+      name = "Qwen4 35B-A3B";
+      repo = "unsloth/Qwen4-35B-A3B-GGUF";
+      # llama.cpp vindt het tweede deel zelf
+      file = "qwen4/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"; # 24,7 GB
+      include = [ "UD-Q4_K_XL/*" ]; # beide delen: 36,2 GB
+      ctx = 131072;
+      output = 16384;
+      ttl = 900;
+      flags = [
+        "--threads"
+        "6"
+        "--fit-target"
+        "1536"
+      ]
+      ++ qwen4Sampling;
+    };
+
     # MoE: aandacht + KV-cache op de GPU, experts in het RAM (ca. 17 GB).
     # `--fit` (standaard aan) kiest zelf hoeveel experts naar de CPU gaan;
     # --fit-target houdt marge vrij voor de desktop.

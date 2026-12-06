@@ -25,14 +25,28 @@ let
     exec ${lib.getExe pkgs-unstable.claude-code} "$@"
   '';
 
-  # Haalt de GGUF's uit shared/llm.nix op naar /srv/models (slaat bestaande over)
+  # Haalt de GGUF's uit shared/llm.nix op naar /srv/models (slaat bestaande over).
+  # Eerste deel van `file` is de eigen map, de rest het pad in de repo.
   llm-download = pkgs.writeShellScriptBin "llm-download" ''
     set -euo pipefail
-    ${lib.concatMapStringsSep "\n" (m: ''
-      echo "==> ${m.repo} ${baseNameOf m.file}"
-      ${pkgs.python3Packages.huggingface-hub}/bin/hf download ${m.repo} ${baseNameOf m.file} \
-        --local-dir ${llm.modelDir}/${dirOf m.file}
-    '') (lib.attrValues llm.models)}
+    ${lib.concatMapStringsSep "\n" (
+      m:
+      let
+        parts = lib.splitString "/" m.file;
+        localDir = builtins.head parts;
+        repoPath = lib.concatStringsSep "/" (builtins.tail parts);
+        what =
+          if m ? include then
+            lib.concatMapStringsSep " " (p: "--include ${lib.escapeShellArg p}") m.include
+          else
+            lib.escapeShellArg repoPath;
+      in
+      ''
+        echo "==> ${m.repo} ${if m ? include then toString m.include else repoPath}"
+        ${pkgs.python3Packages.huggingface-hub}/bin/hf download ${m.repo} ${what} \
+          --local-dir ${llm.modelDir}/${localDir}
+      ''
+    ) (lib.attrValues llm.models)}
   '';
 in
 {
