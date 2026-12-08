@@ -1,6 +1,7 @@
-# Lokale LLM's via llama-swap + llama.cpp. Eén bron voor poort, modelnamen en
-# contextgroottes: modules/nixos/ai.nix maakt er de llama-swap-config van,
-# home/ai.nix de OpenCode-provider, `claude-local` en `llm-download`.
+# Lokale LLM's via llama-server (llama.cpp) in routermodus. Eén bron voor
+# poort, modelnamen en contextgroottes: modules/nixos/ai.nix maakt er de
+# modelpresets van, home/ai.nix de OpenCode-provider, `claude-local` en
+# `llm-download`.
 #
 # Modellen staan buiten /home (de service draait met ProtectHome) en worden
 # niet door Nix gedownload: draai `llm-download` na een rebuild.
@@ -8,54 +9,43 @@
 # `file` is "<eigen map>/<pad in de repo>". Zonder `include` haalt
 # llm-download precies dat ene bestand op; met `include` (globs, relatief aan
 # de repo) alles wat erop past, voor modellen die in delen geknipt zijn.
+#
+# `args` zijn llama-server-opties zonder streepjes, bv. { threads = 6; }.
+# Kommagetallen als string ("0.6"), anders schrijft Nix "0.600000".
 rec {
   port = 8012;
   baseUrl = "http://127.0.0.1:${toString port}";
   modelDir = "/srv/models";
 
   # API-sleutel (alleen de sleutel, eigenaar steal, 0600). Wordt bij de eerste
-  # start aangemaakt door llama-swap-api-key.service. Nieuwe sleutel: bestand
-  # verwijderen en `systemctl restart llama-swap-api-key llama-swap` (die
-  # oneshot blijft actief, dus alleen llama-swap herstarten is niet genoeg).
-  apiKeyFile = "/etc/llama-swap/api-key";
+  # start aangemaakt door llama-cpp-api-key.service. Nieuwe sleutel: bestand
+  # verwijderen en `systemctl restart llama-cpp-api-key llama-cpp` (die
+  # oneshot blijft actief, dus alleen llama-cpp herstarten is niet genoeg).
+  apiKeyFile = "/etc/llama-cpp/api-key";
 
   # Standaardmodel voor agents (OpenCode, claude-local)
   defaultModel = "qwen3.6-35b-a3b";
 
   # Qwen-aanbeveling voor thinking-modus / precies codeerwerk
-  qwenSampling = [
-    "--temp"
-    "0.6"
-    "--top-p"
-    "0.95"
-    "--top-k"
-    "20"
-    "--min-p"
-    "0"
-    "--presence-penalty"
-    "0"
-  ];
+  qwenSampling = {
+    temp = "0.6";
+    top-p = "0.95";
+    top-k = 20;
+    min-p = 0;
+    presence-penalty = 0;
+  };
 
   # Qwen4-aanbeveling voor thinking-modus (hogere temperatuur dan Qwen3.x)
-  qwen4Sampling = [
-    "--temp"
-    "1.0"
-    "--top-p"
-    "0.95"
-    "--top-k"
-    "20"
-    "--min-p"
-    "0"
-    "--presence-penalty"
-    "0"
-  ];
+  qwen4Sampling = qwenSampling // {
+    temp = "1.0";
+  };
 
   models = {
     # MoE zoals qwen3.6 hieronder, plus een n-gramtabel van 20B parameters
     # (11,5 GB, het tweede deel) die per token maar een paar rijen leest.
     # llama.cpp leest die rijen op aanvraag van de schijf (--lazy-mode auto,
     # voor tensors > 4 GiB), maar alleen met mmap. Daarom hier géén
-    # `--load-mode none`: anders gaat ook de tabel in het RAM en past het
+    # `load-mode = "none"`: anders gaat ook de tabel in het RAM en past het
     # niet meer. Vereist llama.cpp >= 1.1.1 (Qwen4-ondersteuning).
     "qwen4-35b-a3b" = {
       name = "Qwen4 35B-A3B";
@@ -66,18 +56,16 @@ rec {
       ctx = 131072;
       output = 16384;
       ttl = 900;
-      flags = [
-        "--threads"
-        "6"
-        "--fit-target"
-        "1536"
-      ]
-      ++ qwen4Sampling;
+      args = {
+        threads = 6;
+        fit-target = 1536;
+      }
+      // qwen4Sampling;
     };
 
     # MoE: aandacht + KV-cache op de GPU, experts in het RAM (ca. 17 GB).
-    # `--fit` (standaard aan) kiest zelf hoeveel experts naar de CPU gaan;
-    # --fit-target houdt marge vrij voor de desktop.
+    # `fit` (standaard aan) kiest zelf hoeveel experts naar de CPU gaan;
+    # fit-target houdt marge vrij voor de desktop.
     "qwen3.6-35b-a3b" = {
       name = "Qwen3.6 35B-A3B";
       repo = "unsloth/Qwen3.6-35B-A3B-GGUF";
@@ -86,15 +74,12 @@ rec {
       ctx = 131072;
       output = 16384;
       ttl = 900; # na 15 min zonder verzoeken uit het geheugen
-      flags = [
-        "--load-mode"
-        "none" # experts vooraf in RAM (vervangt --no-mmap)
-        "--threads"
-        "6" # fysieke kernen van de 7600X
-        "--fit-target"
-        "1536"
-      ]
-      ++ qwenSampling;
+      args = {
+        load-mode = "none"; # experts vooraf in RAM (vervangt --no-mmap)
+        threads = 6; # fysieke kernen van de 7600X
+        fit-target = 1536;
+      }
+      // qwenSampling;
     };
 
     # Klein model dat volledig in de 8 GB VRAM past
@@ -105,7 +90,7 @@ rec {
       ctx = 32768;
       output = 8192;
       ttl = 600;
-      flags = qwenSampling;
+      args = qwenSampling;
     };
   };
 }

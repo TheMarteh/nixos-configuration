@@ -9,7 +9,7 @@ let
   llm = import ../shared/llm.nix;
 
   # Claude Code tegen het lokale model, zonder je normale `claude` te raken.
-  # Alle modelniveaus naar hetzelfde model, anders wisselt llama-swap steeds.
+  # Alle modelniveaus naar hetzelfde model, anders wisselt de server steeds.
   # Ander model: CLAUDE_LOCAL_MODEL=qwen3.5-9b claude-local
   claude-local = pkgs.writeShellScriptBin "claude-local" ''
     model="''${CLAUDE_LOCAL_MODEL:-${llm.defaultModel}}"
@@ -51,7 +51,7 @@ let
 in
 {
   # Ollama alleen nog voor de cloudmodellen (*:cloud); lokale modellen draaien
-  # via llama-swap (modules/nixos/ai.nix). Daarom geen CUDA-build meer.
+  # via llama-server (modules/nixos/ai.nix). Daarom geen CUDA-build meer.
   services.ollama = {
     enable = true;
     package = pkgs-unstable.ollama;
@@ -60,15 +60,15 @@ in
   programs.opencode = {
     enable = true;
     settings = {
-      model = "llamaswap/${llm.defaultModel}";
-      # zelfde model: een ander klein model zou llama-swap laten wisselen
-      small_model = "llamaswap/${llm.defaultModel}";
-      enabled_providers = [ "llamaswap" ];
+      model = "llamacpp/${llm.defaultModel}";
+      # zelfde model: een ander klein model zou de server laten wisselen
+      small_model = "llamacpp/${llm.defaultModel}";
+      enabled_providers = [ "llamacpp" ];
       autoupdate = false;
       share = "disabled";
-      provider.llamaswap = {
+      provider.llamacpp = {
         npm = "@ai-sdk/openai-compatible";
-        name = "llama-swap (lokaal)";
+        name = "llama.cpp (lokaal)";
         options = {
           baseURL = "${llm.baseUrl}/v1";
           # OpenCode leest de sleutel bij het starten uit het bestand
@@ -101,14 +101,14 @@ in
   # Geen modellenlijst van models.dev ophalen
   home.sessionVariables.OPENCODE_DISABLE_MODELS_FETCH = "1";
 
-  # Artoo tegen llama-swap. De sleutel staat hier niet: de store is voor
+  # Artoo tegen llama-server. De sleutel staat hier niet: de store is voor
   # iedereen leesbaar en de sleutel bestaat pas na de eerste start van
-  # llama-swap-api-key. Die komt uit ARTOO_PROVIDER_AUTH_KEY hieronder.
+  # llama-cpp-api-key. Die komt uit ARTOO_PROVIDER_API_KEY hieronder.
   # Let op: .artoo/settings.json in de repo zelf gaat hier nog boven.
   xdg.configFile."artoo/settings.json".text = builtins.toJSON {
     Provider = {
       BaseUrl = "${llm.baseUrl}/v1";
-      Model = llm.defaultModel; # moet een modelnaam uit llama-swap zijn
+      Model = llm.defaultModel; # moet een modelnaam uit shared/llm.nix zijn
     };
   };
 
@@ -116,7 +116,7 @@ in
   # werkt zonder rebuild (wel een nieuwe shell openen)
   programs.bash.initExtra = ''
     if [ -r ${llm.apiKeyFile} ]; then
-      export ARTOO_PROVIDER_AUTH_KEY="$(< ${llm.apiKeyFile})"
+      export ARTOO_PROVIDER_API_KEY="$(< ${llm.apiKeyFile})"
     fi
   '';
 

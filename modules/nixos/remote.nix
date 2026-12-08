@@ -5,7 +5,7 @@ let
   tailscale = config.services.tailscale.interfaceName; # tailscale0
 in
 {
-  # Toegang van buitenaf (werk, onderweg) via Tailscale. SSH en llama-swap zijn
+  # Toegang van buitenaf (werk, onderweg) via Tailscale. SSH en llama-server zijn
   # bereikbaar over de tailnet en op het thuisnetwerk, niet vanaf internet.
   # Eenmalig na de switch: `sudo tailscale up` en in de Tailscale-admin
   # "Disable key expiry" voor deze machine, anders valt hij na 180 dagen weg.
@@ -34,7 +34,7 @@ in
 
   networking.firewall.interfaces.${tailscale}.allowedTCPPorts = [
     22
-    llm.port # llama-swap; vraagt nog steeds de API-sleutel
+    llm.port # llama-server; vraagt nog steeds de API-sleutel
   ];
 
   # Thuisnetwerk (ook nixos-steal.local); 8012 staat daar al open via ai.nix

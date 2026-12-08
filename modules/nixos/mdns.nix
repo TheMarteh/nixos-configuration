@@ -2,7 +2,7 @@
 
 {
   # mDNS: deze pc is op het thuisnetwerk bereikbaar als nixos-steal.local
-  # (o.a. voor llama-swap, zie modules/nixos/ai.nix), en .local-namen van
+  # (o.a. voor llama-server, zie modules/nixos/ai.nix), en .local-namen van
   # andere apparaten zijn hier op te zoeken.
   services.avahi = {
     enable = true;
