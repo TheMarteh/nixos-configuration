@@ -36,11 +36,10 @@ hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle
 -- bevestigen, en een misgrepen toets kost geen sessie.
 hl.bind(mainMod .. " + CTRL + SHIFT + P", hl.dsp.exec_cmd("power-menu"))
 
--- Vergrendelen en screensaver. Via loginctl, zodat het langs hypridle's
+-- Vergrendelen. Via loginctl, zodat het langs hypridle's
 -- lock_cmd loopt en de sessie ook echt als vergrendeld geldt (zie home/idle.nix).
 -- Het scherm handmatig uitzetten zit in het systeemmenu.
 hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd("loginctl lock-session"))
-hl.bind(mainMod .. " + ALT + S",   hl.dsp.exec_cmd("screensaver"))
 
 -- Focus verplaatsen met mainMod + pijltjestoetsen
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))

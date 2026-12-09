@@ -1,4 +1,4 @@
-# Vergrendelen, vanzelf uitgaan, en een screensaver.
+# Vergrendelen en vanzelf uitgaan.
 #
 # hyprlock leest zijn kleuren uit ~/.config/current-theme (zie home/theme.nix);
 # daarom niet via programs.hyprlock, want die schrijft de instellingen naar de
@@ -16,45 +16,6 @@ let
   # Sinds Hyprland 0.55 leest `hyprctl dispatch` zijn argument als Lua. De oude
   # vorm (`hyprctl dispatch dpms off`) geeft een parsefout en doet niets.
   dpms = state: ''hyprctl dispatch 'hl.dsp.dpms("${state}")' '';
-
-  banner = pkgs.writeText "screensaver-banner" ''
-    ███╗   ██╗██╗██╗  ██╗ ██████╗ ███████╗
-    ████╗  ██║██║╚██╗██╔╝██╔═══██╗██╔════╝
-    ██╔██╗ ██║██║ ╚███╔╝ ██║   ██║███████╗
-    ██║╚██╗██║██║ ██╔██╗ ██║   ██║╚════██║
-    ██║ ╚████║██║██╔╝ ██╗╚██████╔╝███████║
-    ╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝
-  '';
-
-  screensaver = pkgs.writeShellApplication {
-    name = "screensaver";
-    runtimeInputs = [
-      pkgs.jq
-      pkgs.terminaltexteffects
-    ];
-    text = ''
-      # Al zichtbaar? Dan niet nog een keer.
-      if hyprctl clients -j | jq -e 'any(.[]; .class == "Screensaver")' >/dev/null; then
-          exit 0
-      fi
-
-      # De window rule in config/hypr/windowrules.lua maakt hier een
-      # schermvullend, randloos venster van. In de achtergrond, zodat hypridle
-      # niet blijft wachten tot hij weer weg is.
-      uwsm app -- alacritty --class Screensaver -e bash -c \
-          "tte -i ${banner} -R --anchor-canvas c --anchor-text c; read -rsn1" &
-    '';
-  };
-
-  screensaver-stop = pkgs.writeShellApplication {
-    name = "screensaver-stop";
-    runtimeInputs = [ pkgs.jq ];
-    text = ''
-      if hyprctl clients -j | jq -e 'any(.[]; .class == "Screensaver")' >/dev/null; then
-          hyprctl dispatch 'hl.dsp.window.close(hl.get_windows({ class = "Screensaver" })[1])' >/dev/null
-      fi
-    '';
-  };
 
   # Voor films en presentaties: laat het scherm niet vanzelf uitgaan.
   present-mode = pkgs.writeShellApplication {
@@ -75,8 +36,6 @@ in
 {
   home.packages = [
     pkgs.hyprlock
-    screensaver
-    screensaver-stop
     present-mode
   ];
 
@@ -94,11 +53,6 @@ in
 
       # Deze machine is een desktop zonder accu, dus bewust geen suspend.
       listener = [
-        {
-          timeout = 300;
-          on-timeout = "screensaver";
-          on-resume = "screensaver-stop";
-        }
         {
           timeout = 600;
           on-timeout = "loginctl lock-session";

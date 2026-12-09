@@ -245,11 +245,9 @@ let
       system_menu() {
           case "$(rofi_menu "Systeem" \
               "  Aan/uit" \
-              "  Screensaver" \
               "  Presenteermodus" \
               "  Terug")" in
           *"Aan/uit") power-menu --terug ;;
-          *Screensaver) screensaver ;;
           *Presenteermodus) present-mode ;;
           *Terug) main_menu ;;
           esac

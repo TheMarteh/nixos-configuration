@@ -57,7 +57,7 @@ vast bij de build en volgen pas na een `nrs`.
 | `screenshot [region\|window\|output]` | schermafbeelding via satty naar klembord en schijf |
 | `screenrecord [--status]` | schermopname starten/stoppen |
 | `clipboard-history` | klembordgeschiedenis via rofi |
-| `screensaver` / `present-mode` | screensaver nu, of het scherm juist aanlaten |
+| `present-mode` | het scherm niet vanzelf laten uitgaan (films, presentaties) |
 
 ## Projecten: devShells + direnv
 
