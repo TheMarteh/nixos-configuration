@@ -26,8 +26,7 @@ ziet de flake het niet.
 | ----- | ---------------------------------------------------------- |
 | `nrs` | rebuild + switch (via `nh`, toont eerst een pakketten-diff) |
 | `nrb` | rebuild naar de volgende boot (zie home/shell.nix)         |
-| `nrbu` | `nfu` + `nrb` in één keer                                 |
-| `nfu` | `flake.lock` updaten                                       |
+| `nfu` | `flake.lock` updaten, nieuw systeem bouwen, pakketten-diff tonen en zeggen of `nrs` of `nrb` nodig is |
 | `nix fmt` | alle `.nix`-bestanden formatteren                      |
 
 ## Thema's

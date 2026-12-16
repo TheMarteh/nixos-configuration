@@ -256,11 +256,11 @@ let
       update_menu() {
           case "$(rofi_menu "Bijwerken" \
               "  Rebuild (nrs)" \
-              "  Flake bijwerken + boot (nrbu)" \
+              "  Flake bijwerken (nfu)" \
               "  Terug")" in
           # In een terminal, want nh vraagt zelf om sudo en toont een diff.
           *nrs*) term bash -c 'nh os switch; echo; read -rsn1 -p "Toets om te sluiten"' ;;
-          *nrbu*) term bash -c 'nh os boot --update; echo; read -rsn1 -p "Toets om te sluiten"' ;;
+          *nfu*) term bash -c 'nfu; echo; read -rsn1 -p "Toets om te sluiten"' ;;
           *Terug) main_menu ;;
           esac
       }
