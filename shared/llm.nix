@@ -40,7 +40,34 @@ rec {
     temp = "1.0";
   };
 
+  # Flint-aanbeveling (model card); min-p en presence-penalty staan al op 0
+  flintSampling = {
+    temp = "1.0";
+    top-p = "0.95";
+    top-k = 20;
+  };
+
   models = {
+    # Proefmodel naast Qwen4: MoE van 39,8B, ~2,5B actief, gemaakt voor
+    # coding agents. 14 van de 49 lagen hebben volledige aandacht (4 KV-heads),
+    # de rest een venster van 513 tokens: ~15 KiB KV per token in q8_0, dus
+    # ~1,9 GB VRAM bij 128K. Net als bij Qwen4 met mmap (geen `load-mode`):
+    # het bestand is groter dan dat van qwen3.6, en zo kan de kernel pagina's
+    # loslaten in plaats van dat de OOM-killer ingrijpt.
+    "flint-1.1" = {
+      name = "Flint 1.1";
+      repo = "unsloth/flint-v1.1-GGUF";
+      file = "flint/flint-v1.1-UD-Q4_K_XL.gguf"; # 25,1 GB
+      ctx = 131072;
+      output = 32768; # model card: minstens 32K, redenering inbegrepen
+      ttl = 900;
+      args = {
+        threads = 6;
+        fit-target = 1536;
+      }
+      // flintSampling;
+    };
+
     # MoE zoals qwen3.6 hieronder, plus een n-gramtabel van 20B parameters
     # (11,5 GB, het tweede deel) die per token maar een paar rijen leest.
     # llama.cpp leest die rijen op aanvraag van de schijf (--lazy-mode auto,
