@@ -27,41 +27,42 @@ in
   # HTTP: alleen voor je eigen netwerk. Op http://localhost:8012 staat de
   # ingebouwde web-UI met modelkeuze; die vraagt om dezelfde sleutel.
   #
-  # Bij de overstap naar NixOS 26.11: modelsPreset en extraFlags zijn daar
-  # vervangen door `settings` (models-preset wordt dan een pad naar een INI).
+  # Sinds NixOS 26.11 gaat alles via `settings`: elke sleutel wordt een
+  # llama-server-optie (`models-max = 1` -> `--models-max 1`).
   services.llama-cpp = {
     enable = true;
     package = llama-cpp;
-    host = "0.0.0.0";
-    inherit (llm) port;
-
-    # Wordt een INI-bestand: [*] geldt voor alle modellen, daarna één sectie
-    # per model. Sleutels zijn llama-server-opties zonder streepjes.
-    modelsPreset = {
-      "*" = {
-        parallel = 1; # één gesprek; anders reserveert llama-server meer slots
-        cache-type-k = "q8_0";
-        cache-type-v = "q8_0";
-      };
-    }
-    // lib.mapAttrs (
-      _: m:
-      {
-        model = "${llm.modelDir}/${m.file}";
-        ctx-size = m.ctx;
-        sleep-idle-seconds = m.ttl;
-      }
-      // m.args
-    ) llm.models;
-
-    extraFlags = [
-      "--models-max"
-      "1"
+    settings = {
+      host = "0.0.0.0";
+      inherit (llm) port;
+      models-max = 1;
       # via LoadCredential hieronder; de service zelf kan het bestand van
       # steal niet lezen (DynamicUser)
-      "--api-key-file"
-      "/run/credentials/llama-cpp.service/api-key"
-    ];
+      api-key-file = "/run/credentials/llama-cpp.service/api-key";
+
+      # INI-bestand: [*] geldt voor alle modellen, daarna één sectie per
+      # model. Sleutels zijn llama-server-opties zonder streepjes.
+      models-preset = "${pkgs.writeText "llama-models.ini" (
+        lib.generators.toINI { } (
+          {
+            "*" = {
+              parallel = 1; # één gesprek; anders reserveert llama-server meer slots
+              cache-type-k = "q8_0";
+              cache-type-v = "q8_0";
+            };
+          }
+          // lib.mapAttrs (
+            _: m:
+            {
+              model = "${llm.modelDir}/${m.file}";
+              ctx-size = m.ctx;
+              sleep-idle-seconds = m.ttl;
+            }
+            // m.args
+          ) llm.models
+        )
+      )}";
+    };
   };
 
   systemd.services.llama-cpp = {

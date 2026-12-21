@@ -7,10 +7,12 @@
   services.avahi = {
     enable = true;
     nssmdns4 = true; # .local-namen opzoeken via NSS
-    allowInterfaces = [ "wlp7s0" ]; # niet op docker0 e.d.
-    publish = {
-      enable = true;
-      addresses = true; # eigen naam en IP aankondigen
+    settings = {
+      server.allow-interfaces = [ "wlp7s0" ]; # niet op docker0 e.d.
+      publish = {
+        disable-publishing = false;
+        publish-addresses = true; # eigen naam en IP aankondigen
+      };
     };
     # openFirewall staat standaard aan: UDP 5353
   };
