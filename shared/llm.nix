@@ -47,7 +47,41 @@ rec {
     top-k = 20;
   };
 
+  # Muse-aanbeveling (Meta, model card)
+  museSampling = {
+    temp = "1.0";
+    top-p = "0.95";
+    top-k = 64;
+  };
+
   models = {
+    # Langzaam maar slim: dicht model, dus elk token leest ~11 GB uit het RAM
+    # (~5 tok/s). Voor losse moeilijke vragen, niet voor agent-loops.
+    # DFlash-drafter uit dezelfde repo: met 3 tokens vooruit ~7,5 tok/s
+    # (+50 %; bij lange context minder). Meer tokens vooruit is hier trager,
+    # omdat de CPU het controlewerk doet. `fit` rekent de drafter niet mee,
+    # vandaar fit-target 3700 (anders mislukt het laden).
+    "muse-glimmer-1.5" = {
+      name = "Muse Glimmer 1.5";
+      repo = "unsloth/Muse-Glimmer-1.5-30B-GGUF";
+      file = "muse/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf"; # 15,7 GB
+      include = [
+        "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf"
+        "dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf" # 1,9 GB
+      ];
+      ctx = 131072;
+      output = 16384;
+      ttl = 900;
+      args = {
+        threads = 6;
+        fit-target = 3700;
+        spec-type = "draft-dflash";
+        spec-draft-model = "${modelDir}/muse/dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf";
+        spec-draft-n-max = 3;
+      }
+      // museSampling;
+    };
+
     # Proefmodel naast Qwen4: MoE van 39,8B, ~2,5B actief, gemaakt voor
     # coding agents. 14 van de 49 lagen hebben volledige aandacht (4 KV-heads),
     # de rest een venster van 513 tokens: ~15 KiB KV per token in q8_0, dus
