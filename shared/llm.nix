@@ -24,7 +24,7 @@ rec {
   apiKeyFile = "/etc/llama-cpp/api-key";
 
   # Standaardmodel voor agents (OpenCode, claude-local)
-  defaultModel = "qwen3.6-35b-a3b";
+  defaultModel = "qwen4-35b-a3b";
 
   # Qwen-aanbeveling voor thinking-modus / precies codeerwerk
   qwenSampling = {
