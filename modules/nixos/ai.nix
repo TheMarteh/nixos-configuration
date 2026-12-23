@@ -14,7 +14,33 @@ let
   # CUDA-build van unstable: bevat CPU-varianten met runtime-dispatch (o.a.
   # zen4/AVX-512). Dat telt, want de MoE-experts rekent de CPU uit. Stable
   # bouwt zonder die varianten. Staat op cache.nixos-cuda.org.
-  llama-cpp = pkgs-unstable.llama-cpp.override { cudaSupport = true; };
+  #
+  # Tijdelijk vastgezet op build 13642: NemoChonk vereist llama.cpp PR #35028
+  # (17 december 2026), en die zit nog niet in 1.2.0 of ouder. Zodra unstable
+  # iets nieuwers dan 1.2.0 heeft, geeft de rebuild een waarschuwing en kan
+  # alles vanaf `.overrideAttrs` weg. Tot die tijd wordt dit lokaal
+  # gecompileerd, daarom alleen voor de RTX 3070 (sm_86).
+  llama-cpp =
+    lib.warnIf (lib.versionOlder "1.2.0" pkgs-unstable.llama-cpp.version)
+      "llama-cpp in nixpkgs-unstable is nieuwer dan 1.2.0: de vastgezette build in modules/nixos/ai.nix kan weg"
+      (pkgs-unstable.llama-cpp.override { cudaSupport = true; }).overrideAttrs
+      (old: {
+        version = "1.2.0-b13642";
+        src = pkgs-unstable.fetchFromGitHub {
+          owner = "ggml-org";
+          repo = "llama.cpp";
+          tag = "b13642";
+          hash = "sha256-Jp+9OXWNKxM3k0v0qaaYAJFgdLGDXzXb/t+GrjLBTz8=";
+        };
+        npmDepsHash = "sha256-DTRhawes52okfj8z8F5fhrU7KeAOUoxyAcb1xaaRyiw=";
+        # latere -D-vlaggen winnen van die uit het recept
+        cmakeFlags = old.cmakeFlags ++ [
+          "-DLLAMA_BUILD_NUMBER=13642"
+          "-DLLAMA_BUILD_COMMIT=b580dc1"
+          "-DCMAKE_CUDA_ARCHITECTURES=86"
+        ];
+        doCheck = false;
+      });
 in
 {
   # llama-server in routermodus: OpenAI- en Anthropic-compatibele API die een

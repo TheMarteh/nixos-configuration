@@ -54,7 +54,40 @@ rec {
     top-k = 64;
   };
 
+  # Mistral-aanbeveling (model card), voor elke reasoning effort
+  nemochonkSampling = {
+    temp = "1.0";
+    top-p = "1.0";
+    top-k = 0;
+    min-p = "0.005";
+  };
+
   models = {
+    # Voor losse moeilijke vragen, niet voor agent-loops. MoE van 95B, 6,7B
+    # actief. De experts zijn van zichzelf al 4-bit, dus Q4 is vrijwel het
+    # origineel. Past niet in RAM + VRAM: via mmap komt een deel van de experts
+    # steeds van de SSD, dus geen `load-mode = "none"`. Gemeten: 6-10 tok/s
+    # schrijven. Inlezen leest per batch bijna alle experts; met batches van
+    # 4096 gaat dat 4x zo snel als met 512 (166 tegen 42 tok/s). 8192 past
+    # niet in het VRAM. Vereist llama.cpp met PR #35028 (zie ai.nix).
+    "nemochonk-nano" = {
+      name = "NemoChonk Nano";
+      repo = "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF";
+      # llama.cpp vindt het tweede deel zelf
+      file = "nemochonk/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf";
+      include = [ "UD-Q4_K_XL/*" ]; # beide delen: 53,4 GB
+      ctx = 131072;
+      output = 16384;
+      ttl = 900;
+      args = {
+        threads = 6;
+        fit-target = 1536;
+        batch-size = 4096;
+        ubatch-size = 4096;
+      }
+      // nemochonkSampling;
+    };
+
     # Langzaam maar slim: dicht model, dus elk token leest ~11 GB uit het RAM
     # (~5 tok/s). Voor losse moeilijke vragen, niet voor agent-loops.
     # DFlash-drafter uit dezelfde repo: met 3 tokens vooruit ~7,5 tok/s
