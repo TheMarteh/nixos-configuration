@@ -61,8 +61,9 @@ in
     enable = true;
     settings = {
       model = "llamacpp/${llm.defaultModel}";
-      # zelfde model: een ander klein model zou de server laten wisselen
-      small_model = "llamacpp/${llm.defaultModel}";
+      # Bewust geen small_model: dan maakt OpenCode de sessietitels met het
+      # gekozen model. Een vast klein model laat de server wisselen zodra je
+      # een ander model dan het standaardmodel kiest.
       enabled_providers = [ "llamacpp" ];
       autoupdate = false;
       share = "disabled";

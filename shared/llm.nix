@@ -81,7 +81,13 @@ rec {
       ttl = 900;
       args = {
         threads = 6;
-        fit-target = 1536;
+        # Vaste verdeling (dezelfde die `fit` kiest) in plaats van `fit`: die
+        # onthoudt na de slaapstand (`ttl`) maar de helft van zijn uitkomst.
+        # Dan moet het hele model van 50 GB op de GPU en crasht het laden
+        # (llama.cpp issue #24684).
+        fit = "off";
+        n-gpu-layers = 2;
+        cpu-moe = true;
         batch-size = 4096;
         ubatch-size = 4096;
       }
